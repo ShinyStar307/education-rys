@@ -85135,7 +85135,7 @@ function getArg(name87) {
     return args[name87] || args[name87.toLowerCase()] || Deno.env.get("EDRYS_" + name87);
 }
 const address = getArg("ADDRESS") ?? "localhost:8000";
-getArg("FRONTEND_ADDRESS") ?? address;
+const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
 const frontend_path = getArg("FRONTEND_PATH");
 const secret = getArg("SECRET") ?? false;
 if (!secret) {
@@ -85143,7 +85143,7 @@ if (!secret) {
 }
 const default_modules = JSON.parse(getArg("DEFAULT_MODULES_JSON") ?? 'null') ?? [
     {
-        url: 'https://github.com/edrys-org/module-reference',
+        url: 'https://edrys-org.github.io/module-reference/',
         config: {},
         studentConfig: {},
         teacherConfig: {},
@@ -85838,6 +85838,13 @@ function sendMessage(class_id, message) {
     return true;
 }
 const app = new mod8.Application();
+app.use((ctx, next)=>{
+    ctx.response.headers.set('Access-Control-Allow-Origin', frontend_address);
+    ctx.response.headers.set('Access-Control-Allow-Credential', 'true');
+    ctx.response.headers.set("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS,POST,PUT");
+    ctx.response.headers.set("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+    return next();
+});
 app.use(async (ctx, next)=>{
     await next();
 });

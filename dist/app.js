@@ -2868,14 +2868,14 @@ function parse(path12) {
     } else ret.dir = ret.root;
     return ret;
 }
-function fromFileUrl(url1) {
-    url1 = url1 instanceof URL ? url1 : new URL(url1);
-    if (url1.protocol != "file:") {
+function fromFileUrl(url) {
+    url = url instanceof URL ? url : new URL(url);
+    if (url.protocol != "file:") {
         throw new TypeError("Must be a file URL.");
     }
-    let path13 = decodeURIComponent(url1.pathname.replace(/\//g, "\\").replace(/%(?![0-9A-Fa-f]{2})/g, "%25")).replace(/^\\*([A-Za-z]:)(\\|$)/, "$1\\");
-    if (url1.hostname != "") {
-        path13 = `\\\\${url1.hostname}${path13}`;
+    let path13 = decodeURIComponent(url.pathname.replace(/\//g, "\\").replace(/%(?![0-9A-Fa-f]{2})/g, "%25")).replace(/^\\*([A-Za-z]:)(\\|$)/, "$1\\");
+    if (url.hostname != "") {
+        path13 = `\\\\${url.hostname}${path13}`;
     }
     return path13;
 }
@@ -2884,15 +2884,15 @@ function toFileUrl(path14) {
         throw new TypeError("Must be an absolute path.");
     }
     const [, hostname1, pathname] = path14.match(/^(?:[/\\]{2}([^/\\]+)(?=[/\\](?:[^/\\]|$)))?(.*)/);
-    const url2 = new URL("file:///");
-    url2.pathname = encodeWhitespace(pathname.replace(/%/g, "%25"));
+    const url = new URL("file:///");
+    url.pathname = encodeWhitespace(pathname.replace(/%/g, "%25"));
     if (hostname1 != null && hostname1 != "localhost") {
-        url2.hostname = hostname1;
-        if (!url2.hostname) {
+        url.hostname = hostname1;
+        if (!url.hostname) {
             throw new TypeError("Invalid hostname.");
         }
     }
-    return url2;
+    return url;
 }
 const mod2 = {
     sep: sep,
@@ -3210,20 +3210,20 @@ function parse1(path23) {
     else if (isAbsolute2) ret.dir = "/";
     return ret;
 }
-function fromFileUrl1(url3) {
-    url3 = url3 instanceof URL ? url3 : new URL(url3);
-    if (url3.protocol != "file:") {
+function fromFileUrl1(url) {
+    url = url instanceof URL ? url : new URL(url);
+    if (url.protocol != "file:") {
         throw new TypeError("Must be a file URL.");
     }
-    return decodeURIComponent(url3.pathname.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"));
+    return decodeURIComponent(url.pathname.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"));
 }
 function toFileUrl1(path24) {
     if (!isAbsolute1(path24)) {
         throw new TypeError("Must be an absolute path.");
     }
-    const url4 = new URL("file:///");
-    url4.pathname = encodeWhitespace(path24.replace(/%/g, "%25").replace(/\\/g, "%5C"));
-    return url4;
+    const url = new URL("file:///");
+    url.pathname = encodeWhitespace(path24.replace(/%/g, "%25").replace(/\\/g, "%5C"));
+    return url;
 }
 const mod3 = {
     sep: sep1,
@@ -12658,8 +12658,8 @@ function decodeComponent(text) {
         return text;
     }
 }
-function encodeUrl(url5) {
-    return String(url5).replace(UNMATCHED_SURROGATE_PAIR_REGEXP, UNMATCHED_SURROGATE_PAIR_REPLACE).replace(ENCODE_CHARS_REGEXP, encodeURI);
+function encodeUrl(url) {
+    return String(url).replace(UNMATCHED_SURROGATE_PAIR_REGEXP, UNMATCHED_SURROGATE_PAIR_REPLACE).replace(ENCODE_CHARS_REGEXP, encodeURI);
 }
 function bufferToHex(buffer3) {
     const arr = Array.from(new Uint8Array(buffer3));
@@ -14161,7 +14161,7 @@ class Request1 {
         return this.#body.get(options);
     }
     [Symbol.for("Deno.customInspect")](inspect3) {
-        const { hasBody , headers , ip , ips , method , secure , url: url6  } = this;
+        const { hasBody , headers , ip , ips , method , secure , url  } = this;
         return `Request ${inspect3({
             hasBody,
             headers,
@@ -14169,7 +14169,7 @@ class Request1 {
             ips,
             method,
             secure,
-            url: url6.toString()
+            url: url.toString()
         })}`;
     }
 }
@@ -14215,8 +14215,8 @@ class NativeRequest {
     }
     get url() {
         try {
-            const url7 = new URL(this.#request.url);
-            return this.#request.url.replace(url7.origin, "");
+            const url = new URL(this.#request.url);
+            return this.#request.url.replace(url.origin, "");
         } catch  {}
         return this.#request.url;
     }
@@ -14468,24 +14468,24 @@ class Response1 {
             }
         }
     }
-    redirect(url8, alt = "/") {
-        if (url8 === REDIRECT_BACK) {
-            url8 = this.#request.headers.get("Referer") ?? String(alt);
-        } else if (typeof url8 === "object") {
-            url8 = String(url8);
+    redirect(url, alt = "/") {
+        if (url === REDIRECT_BACK) {
+            url = this.#request.headers.get("Referer") ?? String(alt);
+        } else if (typeof url === "object") {
+            url = String(url);
         }
-        this.headers.set("Location", encodeUrl(url8));
+        this.headers.set("Location", encodeUrl(url));
         if (!this.status || !isRedirectStatus(this.status)) {
             this.status = Status.Found;
         }
         if (this.#request.accepts("html")) {
-            url8 = encodeURI(url8);
+            url = encodeURI(url);
             this.type = "text/html; charset=utf-8";
-            this.body = `Redirecting to <a href="${url8}">${url8}</a>.`;
+            this.body = `Redirecting to <a href="${url}">${url}</a>.`;
             return;
         }
         this.type = "text/plain; charset=utf-8";
-        this.body = `Redirecting to ${url8}.`;
+        this.body = `Redirecting to ${url}.`;
     }
     async toDomResponse() {
         if (this.#domResponse) {
@@ -15307,14 +15307,14 @@ function logErrorListener({ error: error7 , context  }) {
         console.error(`[uncaught application error]\n`, error7);
     }
     if (context) {
-        let url9;
+        let url;
         try {
-            url9 = context.request.url.toString();
+            url = context.request.url.toString();
         } catch  {
-            url9 = "[malformed url]";
+            url = "[malformed url]";
         }
         console.error(`\nrequest:`, {
-            url: url9,
+            url,
             method: context.request.method,
             hasBody: context.request.hasBody
         });
@@ -15610,15 +15610,15 @@ async function createRequest(target, ctx, { headers: optHeaders , map: map7 , pr
     } else if (map7) {
         path39 = map7[path39] ?? path39;
     }
-    const url10 = new URL(String(target));
-    if (url10.pathname.endsWith("/") && path39.startsWith("/")) {
-        url10.pathname = `${url10.pathname}${path39.slice(1)}`;
-    } else if (!url10.pathname.endsWith("/") && !path39.startsWith("/")) {
-        url10.pathname = `${url10.pathname}/${path39}`;
+    const url = new URL(String(target));
+    if (url.pathname.endsWith("/") && path39.startsWith("/")) {
+        url.pathname = `${url.pathname}${path39.slice(1)}`;
+    } else if (!url.pathname.endsWith("/") && !path39.startsWith("/")) {
+        url.pathname = `${url.pathname}/${path39}`;
     } else {
-        url10.pathname = `${url10.pathname}${path39}`;
+        url.pathname = `${url.pathname}${path39}`;
     }
-    url10.search = ctx.request.url.search;
+    url.search = ctx.request.url.search;
     const body = getBodyInit(ctx);
     const headers = new Headers(ctx.request.headers);
     if (optHeaders) {
@@ -15652,7 +15652,7 @@ async function createRequest(target, ctx, { headers: optHeaders , map: map7 , pr
         method: ctx.request.method,
         redirect: "follow"
     };
-    let request1 = new Request(url10.toString(), init);
+    let request1 = new Request(url.toString(), init);
     if (reqFn) {
         request1 = await reqFn(request1);
     }
@@ -15708,8 +15708,8 @@ function proxy(target, options = {}) {
         return next();
     };
 }
-function toUrl(url11, params = {}, options) {
-    const tokens = parse3(url11);
+function toUrl(url, params = {}, options) {
+    const tokens = parse3(url);
     let replace = {};
     if (tokens.some((token)=>typeof token === "object"
     )) {
@@ -15717,16 +15717,16 @@ function toUrl(url11, params = {}, options) {
     } else {
         options = params;
     }
-    const toPath = compile(url11, options);
+    const toPath = compile(url, options);
     const replaced = toPath(replace);
     if (options && options.query) {
-        const url12 = new URL(replaced, "http://oak");
+        const url = new URL(replaced, "http://oak");
         if (typeof options.query === "string") {
-            url12.search = options.query;
+            url.search = options.query;
         } else {
-            url12.search = String(options.query instanceof URLSearchParams ? options.query : new URLSearchParams(options.query));
+            url.search = String(options.query instanceof URLSearchParams ? options.query : new URLSearchParams(options.query));
         }
-        return `${url12.pathname}${url12.search}${url12.hash}`;
+        return `${url.pathname}${url.search}${url.hash}`;
     }
     return replaced;
 }
@@ -15779,8 +15779,8 @@ class Layer {
         return path42.match(this.#regexp)?.slice(1) ?? [];
     }
     url(params = {}, options) {
-        const url13 = this.path.replace(/\(\.\*\)/g, "");
-        return toUrl(url13, params, options);
+        const url = this.path.replace(/\(\.\*\)/g, "");
+        return toUrl(url, params, options);
     }
     param(param, fn) {
         const stack = this.stack;
@@ -16100,8 +16100,8 @@ class Router {
                 const d4 = this.url(destination);
                 if (!d4) {
                     try {
-                        const url14 = new URL(destination);
-                        destination = url14;
+                        const url = new URL(destination);
+                        destination = url;
                     } catch  {
                         throw new RangeError(`Could not resolve named route: "${source}"`);
                     }
@@ -42191,14 +42191,14 @@ class Url {
         }
         return protocol + host + pathname + search + hash4;
     }
-    urlParse(url15, parseQueryString, slashesDenoteHost) {
+    urlParse(url, parseQueryString, slashesDenoteHost) {
         let hasHash = false;
         let start48 = -1;
         let end = -1;
         let rest = "";
         let lastPos = 0;
-        for(let i141 = 0, inWs = false, split3 = false; i141 < url15.length; ++i141){
-            const code44 = url15.charCodeAt(i141);
+        for(let i141 = 0, inWs = false, split3 = false; i141 < url.length; ++i141){
+            const code44 = url.charCodeAt(i141);
             const isWs = code44 === 32 || code44 === 9 || code44 === 13 || code44 === 10 || code44 === 12 || code44 === 160 || code44 === 65279;
             if (start48 === -1) {
                 if (isWs) continue;
@@ -42220,7 +42220,7 @@ class Url {
                         split3 = true;
                         break;
                     case 92:
-                        if (i141 - lastPos > 0) rest += url15.slice(lastPos, i141);
+                        if (i141 - lastPos > 0) rest += url.slice(lastPos, i141);
                         rest += "/";
                         lastPos = i141 + 1;
                         break;
@@ -42232,15 +42232,15 @@ class Url {
         if (start48 !== -1) {
             if (lastPos === start48) {
                 if (end === -1) {
-                    if (start48 === 0) rest = url15;
-                    else rest = url15.slice(start48);
+                    if (start48 === 0) rest = url;
+                    else rest = url.slice(start48);
                 } else {
-                    rest = url15.slice(start48, end);
+                    rest = url.slice(start48, end);
                 }
-            } else if (end === -1 && lastPos < url15.length) {
-                rest += url15.slice(lastPos);
+            } else if (end === -1 && lastPos < url.length) {
+                rest += url.slice(lastPos);
             } else if (end !== -1 && lastPos < end) {
-                rest += url15.slice(lastPos, end);
+                rest += url.slice(lastPos, end);
             }
         }
         if (!slashesDenoteHost && !hasHash) {
@@ -42612,10 +42612,10 @@ function autoEscapeStr(rest) {
     }
     return escaped;
 }
-function parse6(url16, parseQueryString, slashesDenoteHost) {
-    if (url16 instanceof Url) return url16;
+function parse6(url, parseQueryString, slashesDenoteHost) {
+    if (url instanceof Url) return url;
     const urlObject = new Url();
-    urlObject.urlParse(url16, parseQueryString, slashesDenoteHost);
+    urlObject.urlParse(url, parseQueryString, slashesDenoteHost);
     return urlObject;
 }
 function resolveObject(source, relative4) {
@@ -42635,9 +42635,9 @@ function fileURLToPath(path111) {
     }
     return isWindows ? getPathFromURLWin(path111) : getPathFromURLPosix(path111);
 }
-function getPathFromURLWin(url17) {
-    const hostname8 = url17.hostname;
-    let pathname = url17.pathname;
+function getPathFromURLWin(url) {
+    const hostname8 = url.hostname;
+    let pathname = url.pathname;
     for(let n63 = 0; n63 < pathname.length; n63++){
         if (pathname[n63] === "%") {
             const third = pathname.codePointAt(n63 + 2) | 32;
@@ -42659,11 +42659,11 @@ function getPathFromURLWin(url17) {
         return pathname.slice(1);
     }
 }
-function getPathFromURLPosix(url18) {
-    if (url18.hostname !== "") {
+function getPathFromURLPosix(url) {
+    if (url.hostname !== "") {
         throw new ERR_INVALID_FILE_URL_HOST(osType);
     }
-    const pathname = url18.pathname;
+    const pathname = url.pathname;
     for(let n64 = 0; n64 < pathname.length; n64++){
         if (pathname[n64] === "%") {
             const third = pathname.codePointAt(n64 + 2) | 32;
@@ -42715,21 +42715,21 @@ function pathToFileURL(filepath) {
     }
     return outURL;
 }
-function urlToHttpOptions(url19) {
+function urlToHttpOptions(url) {
     const options37 = {
-        protocol: url19.protocol,
-        hostname: typeof url19.hostname === "string" && url19.hostname.startsWith("[") ? url19.hostname.slice(1, -1) : url19.hostname,
-        hash: url19.hash,
-        search: url19.search,
-        pathname: url19.pathname,
-        path: `${url19.pathname || ""}${url19.search || ""}`,
-        href: url19.href
+        protocol: url.protocol,
+        hostname: typeof url.hostname === "string" && url.hostname.startsWith("[") ? url.hostname.slice(1, -1) : url.hostname,
+        hash: url.hash,
+        search: url.search,
+        pathname: url.pathname,
+        path: `${url.pathname || ""}${url.search || ""}`,
+        href: url.href
     };
-    if (url19.port !== "") {
-        options37.port = Number(url19.port);
+    if (url.port !== "") {
+        options37.port = Number(url.port);
     }
-    if (url19.username || url19.password) {
-        options37.auth = `${decodeURIComponent(url19.username)}:${decodeURIComponent(url19.password)}`;
+    if (url.username || url.password) {
+        options37.auth = `${decodeURIComponent(url.username)}:${decodeURIComponent(url.password)}`;
     }
     return options37;
 }
@@ -43232,7 +43232,7 @@ var exports12 = {}, _dewExec12 = false;
 function dew12() {
     if (_dewExec12) return exports12;
     _dewExec12 = true;
-    var url20 = h4;
+    var url = h4;
     var fs1 = fs;
     function parse11(str107) {
         if (str107.charAt(0) === '/') {
@@ -43242,7 +43242,7 @@ function dew12() {
                 database: config[1]
             };
         }
-        var result = url20.parse(/ |%[^a-f0-9]|%[a-f0-9][^a-f0-9]/i.test(str107) ? encodeURI(str107).replace(/\%25(\d\d)/g, '%$1') : str107, true);
+        var result = url.parse(/ |%[^a-f0-9]|%[a-f0-9][^a-f0-9]/i.test(str107) ? encodeURI(str107).replace(/\%25(\d\d)/g, '%$1') : str107, true);
         var config = result.query;
         for(var k15 in config){
             if (Array.isArray(config[k15])) {
@@ -68903,8 +68903,8 @@ function parseDsn(dsn) {
         "",
         ""
     ];
-    const url21 = new URL(`http:${strippedUrl}`);
-    let password5 = url21.password;
+    const url = new URL(`http:${strippedUrl}`);
+    let password5 = url.password;
     try {
         password5 = decodeURIComponent(password5);
     } catch (_e) {
@@ -68913,11 +68913,11 @@ function parseDsn(dsn) {
     return {
         password: password5,
         driver: protocol,
-        user: url21.username,
-        hostname: url21.hostname,
-        port: url21.port,
-        database: url21.pathname.slice(1),
-        params: Object.fromEntries(url21.searchParams.entries())
+        user: url.username,
+        hostname: url.hostname,
+        port: url.port,
+        database: url.pathname.slice(1),
+        params: Object.fromEntries(url.searchParams.entries())
     };
 }
 function isTemplateString(template2) {
@@ -81822,22 +81822,22 @@ function parse_url(url1) {
     ];
     const pattern = /([^:/?#]+:)?(?:(?:\/\/)(?:([^/?#]*:?[^@/]+)@)?([^/:?#]+)(?:(?::)(\d+))?)?(\/?[^?#]*)?(\?[^#]*)?(#[^\s]*)?/;
     const multipleServerPattern = /([^:/?#]+:)?(?:(?:\/\/)(?:([^/?#]*:?[^@/]+)@)?((?:(?:[^/:?#]+)(?:(?::)(?:\d+))?)+))?/;
-    function parse_simple(url22) {
+    function parse_simple(url) {
         const parts15 = {
             servers: [],
-            href: url22
+            href: url
         };
-        const multiServerMatch = url22.match(multipleServerPattern);
+        const multiServerMatch = url.match(multipleServerPattern);
         if (multiServerMatch[3].includes(",")) {
             const [first40, ...rest] = multiServerMatch[3].split(",");
-            const parts14 = parse_simple(url22.replace(multiServerMatch[3], first40));
+            const parts14 = parse_simple(url.replace(multiServerMatch[3], first40));
             for (const serverName of rest){
                 const subServer = parse_simple(`temp://${serverName}`);
                 parts14.servers.push(subServer.servers[0]);
             }
             return parts14;
         }
-        const matches = url22.match(pattern);
+        const matches = url.match(pattern);
         let l = fragments.length;
         while(l--){
             parts15[fragments[l]] = matches[l + 1] ? decodeURIComponent(matches[l + 1]) : matches[l + 1];
@@ -81853,8 +81853,8 @@ function parse_url(url1) {
         parts15.path = parts15.search ? parts15.pathname ? parts15.pathname + parts15.search : parts15.search : parts15.pathname;
         return parts15;
     }
-    function parse13(url23) {
-        const parsed = parse_simple(url23);
+    function parse13(url) {
+        const parsed = parse_simple(url);
         if (parsed.auth) parsed.auth = decodeAuth(parsed.auth);
         parsed.search = parsed.search ? queryString("?", parsed.search) : {};
         parsed.hash = parsed.hash ? queryString("#", parsed.hash) : {};
@@ -81891,11 +81891,11 @@ function parse_url(url1) {
     return parse13(url1);
 }
 var AllowedOption;
-function isSrvUrl(url24) {
-    return /^mongodb\+srv/.test(url24);
+function isSrvUrl(url) {
+    return /^mongodb\+srv/.test(url);
 }
-function parseSrvUrl(url25) {
-    const data95 = parse_url(url25);
+function parseSrvUrl(url) {
+    const data95 = parse_url(url);
     const defaultAuthDb = data95.pathname && data95.pathname.length > 1 ? data95.pathname.substring(1) : null;
     const authSource = new URLSearchParams(data95.search).get("authSource");
     const connectOptions = {
@@ -81970,18 +81970,18 @@ class Srv {
             ...connectOptions
         };
     }
-    async resolve(url26) {
-        const tokens = url26.split(".");
+    async resolve(url) {
+        const tokens = url.split(".");
         if (tokens.length < 3) {
-            throw new SRVError(`Expected url in format 'host.domain.tld', received ${url26}`);
+            throw new SRVError(`Expected url in format 'host.domain.tld', received ${url}`);
         }
-        const srvRecord = await this.resolver.resolveDns(`_mongodb._tcp.${url26}`, "SRV");
+        const srvRecord = await this.resolver.resolveDns(`_mongodb._tcp.${url}`, "SRV");
         if (!(srvRecord?.length > 0)) {
-            throw new SRVError(`Expected at least one SRV record, received ${srvRecord?.length} for url ${url26}`);
+            throw new SRVError(`Expected at least one SRV record, received ${srvRecord?.length} for url ${url}`);
         }
-        const txtRecords = await this.resolver.resolveDns(url26, "TXT");
+        const txtRecords = await this.resolver.resolveDns(url, "TXT");
         if (txtRecords?.length !== 1) {
-            throw new SRVError(`Expected exactly one TXT record, received ${txtRecords?.length} for url ${url26}`);
+            throw new SRVError(`Expected exactly one TXT record, received ${txtRecords?.length} for url ${url}`);
         }
         const servers = srvRecord.map((record)=>{
             return {
@@ -82008,11 +82008,11 @@ class Srv {
         };
     }
 }
-function parse8(url27) {
-    return isSrvUrl(url27) ? new Srv().resolveSrvUrl(url27) : Promise.resolve(parseNormalUrl(url27));
+function parse8(url) {
+    return isSrvUrl(url) ? new Srv().resolveSrvUrl(url) : Promise.resolve(parseNormalUrl(url));
 }
-function parseNormalUrl(url28) {
-    const data96 = parse_url(url28);
+function parseNormalUrl(url) {
+    const data96 = parse_url(url);
     const defaultAuthDb = data96.pathname && data96.pathname.length > 1 ? data96.pathname.substring(1) : null;
     const authSource = new URLSearchParams(data96.search).get("authSource");
     const connectOptions = {
@@ -85158,7 +85158,7 @@ const smtp_tls = getArg("SMTP_TLS") == "true";
 const smtp_hostname = getArg("SMTP_HOST") ?? "";
 const smtp_port = Number(getArg("SMTP_PORT") ?? "0");
 const smtp_username = getArg("SMTP_USERNAME") ?? "";
-const smtp_password = getArg("SMTP_USERNAME") ?? "";
+const smtp_password = getArg("SMTP_PASSWORD") ?? "";
 const smtp_from = getArg("SMTP_FROM") ?? "";
 const data_engine = getArg("DATA_ENGINE") ?? "file";
 const data_file_path = getArg("DATA_FILE_PATH") ?? ".edrys";
@@ -85882,9 +85882,8 @@ app.use(async (context15, next)=>{
         next();
     }
 });
-const url = new URL(address);
-const hostname = url.href.split(':')[0];
-const port = url.href.split(':')[1];
+const hostname = address.split(':')[0];
+const port = address.split(':')[1];
 mod11.info(`Listening on ${hostname}:${port}`);
 await app.listen({
     hostname: hostname,

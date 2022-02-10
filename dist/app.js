@@ -85290,7 +85290,7 @@ function validate_live_state(s47) {
     return JSON.stringify(s47).length < 999000;
 }
 function validate_message(message) {
-    return validate_email(message.from) && /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body);
+    return validate_email(message.from) && /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body) && validate_url(message.module);
 }
 async function get_class_and_role(class_id, user_id) {
     try {

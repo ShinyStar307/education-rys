@@ -85135,25 +85135,11 @@ function getArg(name87) {
     return args[name87] || args[name87.toLowerCase()] || Deno.env.get("EDRYS_" + name87);
 }
 const address = getArg("ADDRESS") ?? "localhost:8000";
-const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
-const frontend_path = getArg("FRONTEND_PATH");
 const secret = getArg("SECRET") ?? false;
-if (!secret) {
-    throw new Error("Missing secret");
-}
-const default_modules = JSON.parse(getArg("DEFAULT_MODULES_JSON") ?? 'null') ?? [
-    {
-        url: 'https://edrys-org.github.io/module-reference/',
-        config: {},
-        studentConfig: {},
-        teacherConfig: {},
-        stationConfig: {},
-        width: "full",
-        height: "tall"
-    }
-];
-const jwt_lifetime_days = Number(getArg("JWT_LIFETIME_DAYS") ?? "30");
-const jwt_keys_path = getArg("JWT_KEYS_PATH") ?? false;
+if (!secret) throw new Error("Missing secret");
+const config_class_creators = (getArg("CONFIG_CLASS_CREATORS_CSV") ?? "*").split(",");
+getArg("HTTPS_CERT_FILE") ?? undefined;
+getArg("HTTPS_KEY_FILE") ?? undefined;
 const smtp_tls = getArg("SMTP_TLS") == "true";
 const smtp_hostname = getArg("SMTP_HOST") ?? "";
 const smtp_port = Number(getArg("SMTP_PORT") ?? "0");
@@ -85169,11 +85155,27 @@ const data_s3_region = getArg("S3_REGION") ?? "";
 const data_s3_access_key = getArg("S3_ACCESS_KEY") ?? "";
 const data_s3_secret_key = getArg("S3_SECRET_KEY") ?? "";
 const data_s3_bucket = getArg("S3_BUCKET") ?? "";
-const config_class_creators = (getArg("CONFIG_CLASS_CREATORS_CSV") ?? '*').split(',');
-let s3c;
+const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
+const frontend_path = getArg("FRONTEND_PATH");
+const config_default_modules = JSON.parse(getArg("CONFIG_DEFAULT_MODULES_JSON") ?? "null") ?? [
+    {
+        url: "https://edrys-org.github.io/module-reference/",
+        config: {},
+        studentConfig: {},
+        teacherConfig: {},
+        stationConfig: {},
+        width: "full",
+        height: "tall"
+    }, 
+];
+const jwt_lifetime_days = Number(getArg("JWT_LIFETIME_DAYS") ?? "30");
+const jwt_keys_path = getArg("JWT_KEYS_PATH") ?? false;
 let ready = false;
+let s3c;
 if (data_engine == "s3") {
-    if (data_s3_endpoint == "" || data_s3_port == 0 || data_s3_region == "" || data_s3_access_key == "" || data_s3_secret_key == "" || data_s3_bucket == "") throw new Error("Invalid Data S3 config");
+    if (data_s3_endpoint == "" || data_s3_port == 0 || data_s3_region == "" || data_s3_access_key == "" || data_s3_secret_key == "" || data_s3_bucket == "") {
+        throw new Error("Invalid Data S3 config");
+    }
     s3c = new mod16.S3Client({
         endPoint: data_s3_endpoint,
         port: data_s3_port,
@@ -85192,8 +85194,11 @@ async function read2(folder, file) {
     const path95 = `${data_file_path}/${folder}/${file}.json`;
     if (data_engine == "s3") {
         const res = await s3c.getObject(path95);
-        if (res.status == 200) return res.json();
-        else throw new Error(`S3 Error (${res.status})`);
+        if (res.status == 200) {
+            return res.json();
+        } else {
+            throw new Error(`S3 Error (${res.status})`);
+        }
     } else {
         await mod32.ensureDir(`${data_file_path}/${folder}`);
         return JSON.parse(await Deno.readTextFile(path95));
@@ -85203,11 +85208,15 @@ async function write1(folder, file, value649) {
     const text = JSON.stringify(value649);
     const path96 = `${data_file_path}/${folder}/${file}.json`;
     if (data_engine == "s3") {
-        if (text == undefined) return await s3c.deleteObject(path96);
+        if (text == undefined) {
+            return await s3c.deleteObject(path96);
+        }
         await s3c.putObject(path96, text);
     } else {
         await mod32.ensureDir(`${data_file_path}/${folder}`);
-        if (text == undefined) return await Deno.remove(path96);
+        if (text == undefined) {
+            return await Deno.remove(path96);
+        }
         await Deno.writeTextFile(path96, text);
     }
 }
@@ -85215,7 +85224,9 @@ function setToValue(obj, pathArr, value650) {
     let i279 = 0;
     for(i279 = 0; i279 < pathArr.length - 1; i279++){
         obj = obj[pathArr[i279]];
-        if (!obj[pathArr[i279 + 1]]) obj[pathArr[i279 + 1]] = {};
+        if (!obj[pathArr[i279 + 1]]) {
+            obj[pathArr[i279 + 1]] = {};
+        }
     }
     obj[pathArr[i279]] = value650;
 }
@@ -85232,29 +85243,29 @@ var ReservedRoomNames;
     ReservedRoomNames1["StationX"] = "Station *";
 })(ReservedRoomNames || (ReservedRoomNames = {}));
 function can_create_class(e118) {
-    return config_class_creators.includes('*') || config_class_creators.includes(`*@${e118.split('@')[1]}`) || config_class_creators.filter((p65)=>p65.includes('/')
-    ).some((p66)=>new RegExp(p66, 'g').test(e118)
+    return config_class_creators.includes("*") || config_class_creators.includes(`*@${e118.split("@")[1]}`) || config_class_creators.filter((p65)=>p65.includes("/")
+    ).some((p66)=>new RegExp(p66, "g").test(e118)
     ) || config_class_creators.includes(e118);
 }
 function validate_class(c71) {
-    return typeof c71.id == 'string' && typeof c71.dateCreated == 'number' && validate_email(c71.createdBy) && validate_name(c71.name) && typeof c71.members == 'object' && Object.entries(c71.members).every((e119)=>Object.values(RoleName).includes(e119[0])
+    return typeof c71.id == "string" && typeof c71.dateCreated == "number" && validate_email(c71.createdBy) && validate_name(c71.name) && typeof c71.members == "object" && Object.entries(c71.members).every((e119)=>Object.values(RoleName).includes(e119[0])
     ) && Object.entries(c71.members).every((e120)=>e120[1].every((v29, _i, _a)=>validate_email(v29)
         )
     ) && Array.isArray(c71.modules) && c71.modules.every((v30, _i, _a)=>validate_module(v30)
     );
 }
 function validate_user(u7) {
-    return validate_email(u7.email) && typeof u7.dateCreated == 'number' && validate_human_name(u7.displayName) && u7.memberships.every((m44)=>validate_url(m44.instance) && typeof m44.class_id == 'string' && validate_name(m44.class_name) && Object.values(RoleName).includes(m44.role)
+    return validate_email(u7.email) && typeof u7.dateCreated == "number" && validate_human_name(u7.displayName) && u7.memberships.every((m44)=>validate_url(m44.instance) && typeof m44.class_id == "string" && validate_name(m44.class_name) && Object.values(RoleName).includes(m44.role)
     );
 }
 function validate_email(e121) {
     return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e121);
 }
 function validate_name(n98) {
-    return typeof n98 == 'string' && /^([A-Za-z0-9 ]{1,100})$/.test(n98);
+    return typeof n98 == "string" && /^([A-Za-z0-9 ]{1,100})$/.test(n98);
 }
 function validate_human_name(n99) {
-    return typeof n99 == 'string' && /^([A-Za-z ]{1,100})$/.test(n99);
+    return typeof n99 == "string" && /^([A-Za-z ]{1,100})$/.test(n99);
 }
 function validate_url(u8) {
     try {
@@ -85265,7 +85276,7 @@ function validate_url(u8) {
     }
 }
 function validate_module(m45) {
-    return validate_url(m45.url) && typeof m45.config == 'object' && typeof m45.studentConfig == 'object' && typeof m45.teacherConfig == 'object' && [
+    return validate_url(m45.url) && typeof m45.config == "object" && typeof m45.studentConfig == "object" && typeof m45.teacherConfig == "object" && [
         "full",
         "half",
         "third"
@@ -85277,6 +85288,9 @@ function validate_module(m45) {
 }
 function validate_live_state(s47) {
     return JSON.stringify(s47).length < 999000;
+}
+function validate_message(message) {
+    return validate_email(message.from) && /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body);
 }
 async function get_class_and_role(class_id, user_id) {
     try {
@@ -85300,16 +85314,13 @@ async function get_class_and_role(class_id, user_id) {
         } else {
             return undefined;
         }
-    } catch (error) {
+    } catch (_error) {
         return undefined;
     }
 }
-function validate_message(message) {
-    return validate_email(message.from) && /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body);
-}
-let jwt_private_key;
-let jwt_public_key;
 let smtpClient;
+let jwt_public_key;
+let jwt_private_key;
 if (smtp_hostname == "" || smtp_port == 0 || smtp_username == "" || smtp_password == "" || smtp_from == "") {
     smtpClient = {
         send: async function(params) {
@@ -85320,18 +85331,21 @@ if (smtp_hostname == "" || smtp_port == 0 || smtp_username == "" || smtp_passwor
     };
 } else {
     smtpClient = new mod10.SmtpClient();
-    if (smtp_tls) await smtpClient.connectTLS({
-        hostname: smtp_hostname,
-        port: smtp_port,
-        username: smtp_username,
-        password: smtp_password
-    });
-    else await smtpClient.connect({
-        hostname: smtp_hostname,
-        port: smtp_port,
-        username: smtp_username,
-        password: smtp_password
-    });
+    if (smtp_tls) {
+        await smtpClient.connectTLS({
+            hostname: smtp_hostname,
+            port: smtp_port,
+            username: smtp_username,
+            password: smtp_password
+        });
+    } else {
+        await smtpClient.connect({
+            hostname: smtp_hostname,
+            port: smtp_port,
+            username: smtp_username,
+            password: smtp_password
+        });
+    }
 }
 if (jwt_keys_path) {
     jwt_private_key = await crypto.subtle.importKey("pkcs8", mod.decode(await Deno.readTextFile(`${jwt_keys_path}/jwt_private_key`)), {
@@ -85347,7 +85361,7 @@ if (jwt_keys_path) {
         "verify"
     ]);
 } else {
-    jwt_private_key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), {
+    jwt_private_key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {
         name: "HMAC",
         hash: "SHA-512"
     }, true, [
@@ -85375,22 +85389,24 @@ async function verifyToken(token, email) {
             alg: jwt_public_key ? "RS512" : "HS512",
             typ: "JWT"
         }, {
-            sub: sanitiseEmail(email),
+            sub: normaliseEmail(email),
             iat: new Date().getTime(),
             exp: new Date().setDate(new Date().getDate() + jwt_lifetime_days)
-        }, jwt_private_key)
+        }, jwt_private_key), 
     ];
 }
 async function ensureUserExists(email) {
-    if (!ready) throw new Error(`Error ensuring user exists, data module not ready (${email})`);
+    if (!ready) {
+        throw new Error(`Error ensuring user exists, data module not ready (${email})`);
+    }
     try {
-        await read2('users', email);
+        await read2("users", email);
         return false;
     } catch (_error) {
-        let displayName = email.trim().split('@')[0].replaceAll(/[^A-Za-z ]+/g, " ").slice(0, 99);
-        displayName = displayName.length <= 1 ? 'New User' : displayName;
-        await write1('users', sanitiseEmail(email), {
-            email: sanitiseEmail(email),
+        let displayName = email.trim().split("@")[0].replaceAll(/[^A-Za-z ]+/g, " ").slice(0, 99);
+        displayName = displayName.length <= 1 ? "New User" : displayName;
+        await write1("users", normaliseEmail(email), {
+            email: normaliseEmail(email),
             displayName: displayName,
             dateCreated: new Date().getTime(),
             memberships: []
@@ -85403,37 +85419,40 @@ function ensureTokenValid(token, email) {
         token: token,
         window: 2
     });
-    if (res == null || res < -1) throw new Error(`Invalid token ${email} ${token}`);
+    if (res == null || res < -1) {
+        throw new Error(`Invalid token ${email} ${token}`);
+    }
 }
 function getTotp(email) {
-    console.log(email);
     return new mod9.TOTP({
-        issuer: 'App',
-        label: 'EmailToken',
-        algorithm: 'SHA3-256',
+        issuer: "App",
+        label: "EmailToken",
+        algorithm: "SHA3-256",
         digits: 6,
         period: 30,
         secret: mod9.Secret.fromUTF8(secret + email)
     });
 }
 function ensureEmailValid(email) {
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error(`Invalid email ${email}`);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+        throw new Error(`Invalid email ${email}`);
+    }
 }
-async function verifyJwt(jwt) {
+async function ensureJwtValid(jwt) {
     try {
         return await mod14.verify(jwt, jwt_public_key ?? jwt_private_key);
     } catch (_error) {
         throw new Error(`JWT signiture validation error ${jwt}`);
     }
 }
-function sanitiseEmail(email) {
+function normaliseEmail(email) {
     return email.trim().toLowerCase();
 }
 const middleware = async (ctx, next)=>{
     try {
-        const jwt = ctx.request.headers?.get('Authorization')?.replace('Bearer ', '') || mod8.helpers.getQuery(ctx)['jwt'];
+        const jwt = ctx.request.headers?.get("Authorization")?.replace("Bearer ", "") || mod8.helpers.getQuery(ctx)["jwt"];
         if (!jwt) throw new Error("Unauthorized");
-        const jwt_verified = await verifyJwt(jwt);
+        const jwt_verified = await ensureJwtValid(jwt);
         ctx.state.user = jwt_verified.sub;
     } catch (_error) {}
     await next();
@@ -85456,13 +85475,13 @@ const router = new mod8.Router().get("/jwtPublicKey", async (ctx)=>{
     }
 });
 const classes = {};
-const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
+const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     ctx.response.body = await read2("users", ctx.state.user);
     ctx.response.status = 200;
-}).get('/updateUser', async (ctx)=>{
+}).get("/updateUser", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
-    const user_new = JSON.parse(mod8.helpers.getQuery(ctx)['user']);
+    const user_new = JSON.parse(mod8.helpers.getQuery(ctx)["user"]);
     if (!user_new || ctx.state.user != user_new.email || !validate_user(user_new)) {
         ctx.response.status = 400;
         return;
@@ -85477,11 +85496,11 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
         ctx.response.body = user;
         ctx.response.status = 200;
     }
-}).get('/canCreateClass', (ctx)=>{
+}).get("/canCreateClass", (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     ctx.response.body = can_create_class(ctx.state.user);
     ctx.response.status = 200;
-}).get('/readClass/:class_id', async (ctx)=>{
+}).get("/readClass/:class_id", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
     const res = await get_class_and_role(class_id, ctx.state.user);
@@ -85517,7 +85536,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
     } else {
         ctx.response.status = 404;
     }
-}).get('/createClass', async (ctx)=>{
+}).get("/createClass", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     if (can_create_class(ctx.state.user)) {
         const new_class_id = nanoid();
@@ -85525,23 +85544,23 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
             id: new_class_id,
             createdBy: ctx.state.user,
             dateCreated: new Date().getTime(),
-            name: 'My New Class',
+            name: "My New Class",
             members: {
-                'teacher': [
+                "teacher": [
                     ctx.state.user
                 ],
-                'student': []
+                "student": []
             },
-            modules: default_modules
+            modules: config_default_modules
         };
         await write1("classes", new_class_id, new_class);
         ctx.response.body = new_class_id;
         ctx.response.status = 200;
     }
-}).get('/updateClass/:class_id', async (ctx)=>{
+}).get("/updateClass/:class_id", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
-    const class_new = JSON.parse(mod8.helpers.getQuery(ctx)['class']);
+    const class_new = JSON.parse(mod8.helpers.getQuery(ctx)["class"]);
     if (!class_new || class_id != class_new.id || !validate_class(class_new)) {
         ctx.response.status = 400;
         return;
@@ -85570,7 +85589,9 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
         };
         await write1("classes", class_id, class_);
         for (const user_id of Object.keys(classes[class_id]?.users || [])){
-            if (!class_new.members.student.includes(user_id) && !class_new.members.teacher.includes(user_id)) delete classes[class_id]?.users[user_id];
+            if (!class_new.members.student.includes(user_id) && !class_new.members.teacher.includes(user_id)) {
+                delete classes[class_id]?.users[user_id];
+            }
         }
         await onClassUpdated(class_id);
         ctx.response.body = class_;
@@ -85578,7 +85599,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
     } else {
         ctx.response.status = 404;
     }
-}).get('/deleteClass/:class_id', async (ctx)=>{
+}).get("/deleteClass/:class_id", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
     const res = await get_class_and_role(class_id, ctx.state.user);
@@ -85599,14 +85620,14 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
     } else {
         ctx.response.status = 404;
     }
-}).get('/readLiveClass/:class_id', async (ctx)=>{
+}).get("/readLiveClass/:class_id", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
-    const display_name = mod8.helpers.getQuery(ctx)['displayName'];
-    const is_station = mod8.helpers.getQuery(ctx)['isStation'] == 'true';
+    const display_name = mod8.helpers.getQuery(ctx)["displayName"];
+    const is_station = mod8.helpers.getQuery(ctx)["isStation"] == "true";
     const username = is_station ? display_name : ctx.state.user;
     const res = await get_class_and_role(class_id, ctx.state.user);
-    if (typeof res == "undefined" || !validate_name(display_name) || is_station && display_name.includes('@')) {
+    if (typeof res == "undefined" || !validate_name(display_name) || is_station && display_name.includes("@")) {
         ctx.response.status = 404;
         return;
     }
@@ -85624,20 +85645,20 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
             users: {},
             rooms: {
                 "Lobby": {
-                    studentPublicState: '',
-                    teacherPublicState: '',
-                    teacherPrivateState: ''
+                    studentPublicState: "",
+                    teacherPublicState: "",
+                    teacherPrivateState: ""
                 },
                 "Teacher's Lounge": {
-                    studentPublicState: '',
-                    teacherPublicState: '',
-                    teacherPrivateState: ''
+                    studentPublicState: "",
+                    teacherPublicState: "",
+                    teacherPrivateState: ""
                 }
             }
         };
         live_class1 = classes[class_id];
     }
-    let connection_id = '';
+    let connection_id = "";
     if (live_class1.users[username]) {
         connection_id = nanoid();
         live_class1.users[username].connections.push({
@@ -85660,9 +85681,9 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
         };
         if (is_station) {
             live_class1.rooms[`Station ${display_name}`] = {
-                studentPublicState: '',
-                teacherPublicState: '',
-                teacherPrivateState: '',
+                studentPublicState: "",
+                teacherPublicState: "",
+                teacherPrivateState: "",
                 userLinked: username
             };
         }
@@ -85699,7 +85720,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
         }
         await onClassUpdated(class_id);
     });
-}).get('/updateLiveClass/:class_id', async (ctx)=>{
+}).get("/updateLiveClass/:class_id", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
     if (!classes[class_id]) {
@@ -85717,7 +85738,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
         ctx.response.status = 400;
         return;
     }
-    const stationId = mod8.helpers.getQuery(ctx)['stationId'];
+    const stationId = mod8.helpers.getQuery(ctx)["stationId"];
     const username = stationId || ctx.state.user;
     if (role != RoleName.Teacher && stationId) {
         ctx.response.status = 401;
@@ -85725,7 +85746,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
     }
     const user = live_class.users[username];
     live_class.rooms[user.room];
-    const update_str = mod8.helpers.getQuery(ctx)['update'];
+    const update_str = mod8.helpers.getQuery(ctx)["update"];
     if (update_str.length > 100000) {
         ctx.response.status = 401;
         return;
@@ -85737,9 +85758,9 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
                 JSON.stringify([
                     "rooms",
                     ReservedRoomNames.PAMode,
-                    "studentPublicState"
+                    "studentPublicState", 
                 ]),
-                validate_live_state
+                validate_live_state, 
             ],
             [
                 JSON.stringify([
@@ -85747,7 +85768,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
                     user.room,
                     "studentPublicState"
                 ]),
-                validate_live_state
+                validate_live_state, 
             ],
             [
                 JSON.stringify([
@@ -85755,7 +85776,7 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
                     username,
                     "displayName"
                 ]),
-                validate_human_name
+                validate_human_name, 
             ],
             [
                 JSON.stringify([
@@ -85764,7 +85785,8 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
                     "handRaised"
                 ]),
                 (v31)=>v31 === true || v31 === false
-            ]
+                , 
+            ], 
         ];
         const update_path_str = JSON.stringify(update2.path);
         if (!valid_student_updates.some((u15)=>u15[0] == update_path_str && u15[1](update2.value)
@@ -85776,25 +85798,32 @@ const router1 = new mod8.Router().get('/readUser', async (ctx)=>{
     setToValue(classes[class_id], update2.path, update2.value);
     await onClassUpdated(class_id);
     ctx.response.status = 200;
-}).get('/sendMessage/:class_id', (ctx)=>{
+}).get("/sendMessage/:class_id", (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
-    const message = JSON.parse(mod8.helpers.getQuery(ctx)['message']);
+    const message = JSON.parse(mod8.helpers.getQuery(ctx)["message"]);
     if (!class_id || !validate_message(message) || message.from != ctx.state.user) {
         ctx.response.status = 400;
         return;
     }
-    if (sendMessage(class_id, message)) ctx.response.status = 200;
-    else ctx.response.status = 401;
+    if (sendMessage(class_id, message)) {
+        ctx.response.status = 200;
+    } else {
+        ctx.response.status = 401;
+    }
 });
 async function onClassUpdated(class_id) {
     const live_class = classes[class_id];
-    if (!live_class) return false;
+    if (!live_class) {
+        return false;
+    }
     for (const user_id of Object.keys(classes[class_id]?.users || [])){
         const user = live_class.users[user_id];
         const connections = user.connections;
-        if (!user) await connections.forEach(async (c74)=>await c74.target.close()
-        );
+        if (!user) {
+            await connections.forEach(async (c74)=>await c74.target.close()
+            );
+        }
         let res = undefined;
         if (user.role == RoleName.Student) {
             res = {
@@ -85825,46 +85854,42 @@ async function onClassUpdated(class_id) {
 }
 function sendMessage(class_id, message) {
     const live_class = classes[class_id];
-    if (!live_class) return false;
+    if (!live_class) {
+        return false;
+    }
     const user_from = live_class.users[message.from];
     const user_conns_in_room = live_class.paMode ? Object.values(classes[class_id]?.users || []).flatMap((u16)=>u16.connections
     ) : Object.entries(classes[class_id]?.users || []).filter((u17)=>u17[1].room == user_from.room
     ).flatMap((u18)=>u18[1].connections
     );
-    for (const user_conn of user_conns_in_room)user_conn.target.dispatchEvent(new mod8.ServerSentEvent("message", {
-        ...message,
-        date: new Date().getTime()
-    }));
+    for (const user_conn of user_conns_in_room){
+        user_conn.target.dispatchEvent(new mod8.ServerSentEvent("message", {
+            ...message,
+            date: new Date().getTime()
+        }));
+    }
     return true;
 }
 const app = new mod8.Application();
-app.use((ctx, next)=>{
-    ctx.response.headers.set('Access-Control-Allow-Origin', frontend_address);
-    ctx.response.headers.set('Access-Control-Allow-Credential', 'true');
-    ctx.response.headers.set("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS,POST,PUT");
-    ctx.response.headers.set("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
-    return next();
-});
-app.use(async (ctx, next)=>{
-    await next();
-});
+if (frontend_address) {
+    app.use((ctx, next)=>{
+        ctx.response.headers.set("Access-Control-Allow-Origin", frontend_address);
+        ctx.response.headers.set("Access-Control-Allow-Credential", "true");
+        ctx.response.headers.set("Access-Control-Allow-Methods", "GET,HEAD,OPTIONS");
+        ctx.response.headers.set("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+        return next();
+    });
+}
 app.use(async (ctx, next)=>{
     await next();
     mod11.info(`${new Date().toISOString()} ${ctx.request.method} ${ctx.request.url}`);
 });
-app.use(async (ctx, next)=>{
-    try {
-        await next();
-    } catch (error57) {
-        throw error57;
-    }
-});
-const router2 = new mod8.Router();
-router2.get("/ping", (ctx)=>{
+const ping_router = new mod8.Router();
+ping_router.get("/ping", (ctx)=>{
     ctx.response.body = address;
 });
-app.use(router2.routes());
-app.use(router2.allowedMethods());
+app.use(ping_router.routes());
+app.use(ping_router.allowedMethods());
 const auth_router = new mod8.Router().use("/auth", router.routes(), router.allowedMethods());
 app.use(auth_router.routes());
 app.use(auth_router.allowedMethods());
@@ -85882,8 +85907,8 @@ app.use(async (context15, next)=>{
         next();
     }
 });
-const hostname = address.split(':')[0];
-const port = address.split(':')[1];
+const hostname = address.split(":")[0];
+const port = address.split(":")[1];
 mod11.info(`Listening on ${hostname}:${port}`);
 await app.listen({
     hostname: hostname,

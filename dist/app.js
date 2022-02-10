@@ -85132,11 +85132,12 @@ const mod33 = {
 };
 const args = mod33.parse(Deno.args);
 function getArg(name87) {
-    return args[name87] || args[name87.toLowerCase()] || Deno.env.get("EDRYS_" + name87);
+    return args[name87] || args[name87.toLowerCase().replaceAll('_', '-')] || Deno.env.get("EDRYS_" + name87);
 }
 const address = getArg("ADDRESS") ?? "localhost:8000";
-const secret = getArg("SECRET") ?? false;
-if (!secret) throw new Error("Missing secret");
+const secret = getArg("SECRET") ?? "secret";
+if (secret == 'secret') mod11.warning("For production, please specify a unique --secret to generate a secret private key. Currently using default.");
+const serve_path = getArg("SERVE_PATH") ?? `./static`;
 const config_class_creators = (getArg("CONFIG_CLASS_CREATORS_CSV") ?? "*").split(",");
 getArg("HTTPS_CERT_FILE") ?? undefined;
 getArg("HTTPS_KEY_FILE") ?? undefined;
@@ -85156,7 +85157,6 @@ const data_s3_access_key = getArg("S3_ACCESS_KEY") ?? "";
 const data_s3_secret_key = getArg("S3_SECRET_KEY") ?? "";
 const data_s3_bucket = getArg("S3_BUCKET") ?? "";
 const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
-const frontend_path = getArg("FRONTEND_PATH");
 const config_default_modules = JSON.parse(getArg("CONFIG_DEFAULT_MODULES_JSON") ?? "null") ?? [
     {
         url: "https://edrys-org.github.io/module-reference/",
@@ -85900,7 +85900,7 @@ app.use(data_router.allowedMethods());
 app.use(async (context15, next)=>{
     try {
         await context15.send({
-            root: frontend_path || `${Deno.cwd()}/static`,
+            root: serve_path,
             index: "index.html"
         });
     } catch  {

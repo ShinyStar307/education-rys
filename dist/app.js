@@ -85291,7 +85291,7 @@ function validate_live_state(s47) {
     return JSON.stringify(s47).length < 999000;
 }
 function validate_message(message) {
-    return validate_email(message.from) && /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body) && validate_url(message.module);
+    return /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && /^([A-Za-z0-9{}'":,[\]_@./ ]{1,10000})$/.test(message.body) && validate_url(message.module);
 }
 async function get_class_and_role(class_id, user_id) {
     try {
@@ -85803,7 +85803,7 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
     if (!ctx.state.user) ctx.throw(401);
     const class_id = ctx?.params?.class_id;
     const message = JSON.parse(mod8.helpers.getQuery(ctx)["message"]);
-    if (!class_id || !validate_message(message) || message.from != ctx.state.user) {
+    if (!class_id || !validate_message(message) || validate_email(message.from) && message.from != ctx.state.user || !validate_email(message.from) && classes[class_id]?.users[ctx.state.user]?.role == 'student') {
         ctx.response.status = 400;
         return;
     }

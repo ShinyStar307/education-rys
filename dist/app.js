@@ -85160,10 +85160,10 @@ const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
 const config_default_modules = JSON.parse(getArg("CONFIG_DEFAULT_MODULES_JSON") ?? "null") ?? [
     {
         url: "https://edrys-org.github.io/module-reference/",
-        config: {},
-        studentConfig: {},
-        teacherConfig: {},
-        stationConfig: {},
+        config: '',
+        studentConfig: '',
+        teacherConfig: '',
+        stationConfig: '',
         width: "full",
         height: "tall"
     }, 
@@ -85277,7 +85277,7 @@ function validate_url(u8) {
     }
 }
 function validate_module(m45) {
-    return validate_url(m45.url) && typeof m45.config == "object" && typeof m45.studentConfig == "object" && typeof m45.teacherConfig == "object" && [
+    return validate_url(m45.url) && [
         "full",
         "half",
         "third"

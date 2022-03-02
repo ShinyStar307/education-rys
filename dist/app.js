@@ -85291,7 +85291,7 @@ function validate_live_state(s47) {
     return JSON.stringify(s47).length < 999000;
 }
 function validate_message(message) {
-    return /^([A-Za-z0-9 ]{1,100})$/.test(message.subject) && message.body.length < 10000 && validate_url(message.module);
+    return /^([A-Za-z0-9.:_ ]{1,100})$/.test(message.subject) && message.body.length < 10000 && validate_url(message.module);
 }
 async function get_class_and_role(class_id, user_id) {
     try {
@@ -85671,7 +85671,7 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
             displayName: display_name,
             room: is_station ? `Station ${display_name}` : ReservedRoomNames.Lobby,
             role: role,
-            dateJoined: new Date(),
+            dateJoined: new Date().getTime(),
             handRaised: false,
             connections: [
                 {
@@ -85746,13 +85746,13 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
         return;
     }
     const user = live_class.users[username];
-    live_class.rooms[user.room];
     const update_str = mod8.helpers.getQuery(ctx)["update"];
     if (update_str.length > 100000) {
         ctx.response.status = 401;
         return;
     }
     const update2 = JSON.parse(update_str);
+    const update_path_str = JSON.stringify(update2.path);
     if (role == RoleName.Student) {
         const valid_student_updates = [
             [
@@ -85789,13 +85789,20 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
                 , 
             ], 
         ];
-        const update_path_str = JSON.stringify(update2.path);
         if (!valid_student_updates.some((u15)=>u15[0] == update_path_str && u15[1](update2.value)
         )) {
             ctx.response.status = 401;
             return;
         }
-    } else if (role == RoleName.Teacher) {}
+    } else if (role == RoleName.Teacher) {
+        if (update2.path.length == 3 && update2.path[0] == 'users' && update2.path[2] == 'room') {
+            const dateJoiendPath = [
+                ...update2.path
+            ];
+            dateJoiendPath[2] = 'dateJoined';
+            setToValue(classes[class_id], dateJoiendPath, new Date().getTime());
+        }
+    }
     setToValue(classes[class_id], update2.path, update2.value);
     await onClassUpdated(class_id);
     ctx.response.status = 200;

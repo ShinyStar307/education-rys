@@ -85240,7 +85240,6 @@ var ReservedRoomNames;
 (function(ReservedRoomNames1) {
     ReservedRoomNames1["Lobby"] = "Lobby";
     ReservedRoomNames1["TeachersLounge"] = "Teacher's Lounge";
-    ReservedRoomNames1["PAMode"] = "PA Mode";
     ReservedRoomNames1["StationX"] = "Station *";
 })(ReservedRoomNames || (ReservedRoomNames = {}));
 function can_create_class(e118) {
@@ -85642,7 +85641,6 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
     if (!live_class1) {
         classes[class_id] = {
             autoAssign: undefined,
-            paMode: false,
             users: {},
             rooms: {
                 "Lobby": {
@@ -85697,7 +85695,6 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
         target.dispatchComment("ka");
     }, 5000);
     target.addEventListener("close", async (_e)=>{
-        console.log("CLOSE");
         clearInterval(kaInterval);
         const live_class = classes[class_id];
         if (!live_class) {
@@ -85755,14 +85752,6 @@ const router1 = new mod8.Router().get("/readUser", async (ctx)=>{
     const update_path_str = JSON.stringify(update2.path);
     if (role == RoleName.Student) {
         const valid_student_updates = [
-            [
-                JSON.stringify([
-                    "rooms",
-                    ReservedRoomNames.PAMode,
-                    "studentPublicState", 
-                ]),
-                validate_live_state, 
-            ],
             [
                 JSON.stringify([
                     "rooms",
@@ -85835,14 +85824,9 @@ async function onClassUpdated(class_id) {
         let res = undefined;
         if (user.role == RoleName.Student) {
             res = {
-                paMode: live_class.paMode,
                 rooms: {
                     [user.room]: {
                         ...live_class.rooms[user.room],
-                        teacherPrivateState: undefined
-                    },
-                    [ReservedRoomNames.PAMode.toString()]: {
-                        ...live_class.rooms[ReservedRoomNames.PAMode],
                         teacherPrivateState: undefined
                     }
                 },
@@ -85866,9 +85850,8 @@ function sendMessage(class_id, message) {
         return false;
     }
     const user_from = live_class.users[message.from];
-    const user_conns_in_room = live_class.paMode ? Object.values(classes[class_id]?.users || []).flatMap((u16)=>u16.connections
-    ) : Object.entries(classes[class_id]?.users || []).filter((u17)=>u17[1].room == user_from.room
-    ).flatMap((u18)=>u18[1].connections
+    const user_conns_in_room = Object.entries(classes[class_id]?.users || []).filter((u16)=>u16[1].room == user_from.room
+    ).flatMap((u17)=>u17[1].connections
     );
     for (const user_conn of user_conns_in_room){
         user_conn.target.dispatchEvent(new mod8.ServerSentEvent("message", {
@@ -85878,7 +85861,9 @@ function sendMessage(class_id, message) {
     }
     return true;
 }
-const app = new mod8.Application();
+const app = new mod8.Application({
+    logErrors: false
+});
 if (frontend_address) {
     app.use((ctx, next)=>{
         ctx.response.headers.set("Access-Control-Allow-Origin", frontend_address);

@@ -89345,7 +89345,7 @@ function validate_name(n99) {
     return typeof n99 == "string" && /^([A-Za-z0-9 ]{1,100})$/.test(n99);
 }
 function validate_human_name(n100) {
-    return typeof n100 == "string" && /^([A-Za-z ]{1,100})$/.test(n100);
+    return typeof n100 == "string" && /^[^§¡@£%§¶^&*€#±!_+¢•ªº«\\/<>?$:;|=.,]{1,50}$/.test(n100);
 }
 function validate_url(u8) {
     try {

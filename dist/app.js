@@ -89227,13 +89227,13 @@ const smtp_password = getArg("SMTP_PASSWORD") ?? "";
 const smtp_from = getArg("SMTP_FROM") ?? "";
 const data_engine = getArg("DATA_ENGINE") ?? "file";
 const data_file_path = getArg("DATA_FILE_PATH") ?? ".edrys";
-const data_s3_endpoint = getArg("S3_ENDPOINT") ?? "";
-const data_s3_port = Number(getArg("S3_PORT") ?? "0");
-const data_s3_use_ssl = getArg("S3_USE_SSL") == "true";
-const data_s3_region = getArg("S3_REGION") ?? "";
-const data_s3_access_key = getArg("S3_ACCESS_KEY") ?? "";
-const data_s3_secret_key = getArg("S3_SECRET_KEY") ?? "";
-const data_s3_bucket = getArg("S3_BUCKET") ?? "";
+const data_s3_endpoint = getArg("DATA_S3_ENDPOINT") ?? "";
+const data_s3_port = Number(getArg("DATA_S3_PORT") ?? "443");
+const data_s3_use_ssl = getArg("DATA_S3_USE_SSL") == "true";
+const data_s3_region = getArg("DATA_S3_REGION") ?? "";
+const data_s3_access_key = getArg("DATA_S3_ACCESS_KEY") ?? "";
+const data_s3_secret_key = getArg("DATA_S3_SECRET_KEY") ?? "";
+const data_s3_bucket = getArg("DATA_S3_BUCKET") ?? "";
 const frontend_address = getArg("FRONTEND_ADDRESS") ?? address;
 const config_default_modules = JSON.parse(getArg("CONFIG_DEFAULT_MODULES_JSON") ?? "null") ?? [
     {

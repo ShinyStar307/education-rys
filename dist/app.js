@@ -93041,9 +93041,9 @@ async function onClassUpdated(class_id) {
     ]);
     for (const user_id of Object.keys(classes[class_id]?.users || [])){
         const user = live_class.users[user_id];
-        const connections = user.connections;
-        if (!user) {
-            await connections.forEach(async (c84)=>await c84.target.close());
+        const connections = user?.connections;
+        if (!user || !connections) {
+            continue;
         }
         let res = undefined;
         if (user.role == RoleName.Student) {
@@ -93063,21 +93063,20 @@ async function onClassUpdated(class_id) {
         } else if (user.role == RoleName.Teacher) {
             res = live_class;
         }
-        connections.forEach((c85)=>c85.target.dispatchEvent(new mod6.ServerSentEvent("update", res)));
+        connections.forEach((c84)=>c84.target.dispatchEvent(new mod6.ServerSentEvent("update", res)));
     }
     return true;
 }
 function sendMessage(class_id, message) {
     const live_class = classes[class_id];
-    if (!live_class) {
-        return false;
-    }
+    if (!live_class) return false;
     mod9.debug([
         "Message to be sent",
         class_id,
         message
     ]);
     const user_from = live_class.users[message.from];
+    if (!user_from) return true;
     const user_conns_in_room = Object.entries(classes[class_id]?.users || []).filter((u26)=>u26[1].room == user_from.room).flatMap((u27)=>u27[1].connections);
     for (const user_conn of user_conns_in_room){
         user_conn.target.dispatchEvent(new mod6.ServerSentEvent("message", {

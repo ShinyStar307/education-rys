@@ -1,129 +1,200 @@
-<div align="center">
-  <h1>
-    <br />
-    <a href="https://github.com/edrys-org/edrys"><img src="https://github.com/edrys-org/edrys/raw/main/brand/logo.png" width="300px" alt="Edrys" /></a>
-    <br />
-    <br />
-  </h1>
+# Edrys - Online Laboratory Platform
 
-  <h4>The Open Remote Teaching Platform </h4>
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Security Policy](https://img.shields.io/badge/security-policy-blue.svg)](SECURITY.md)
 
-  <p>
-    <a href="https://gitter.im/edrys-org" target="_blank"><img src="https://badges.gitter.im/edrys-org.svg" alt="Gitter" /></a>
-    <a href="https://hub.docker.com/r/edrys/edrys" target="_blank"><img src="https://img.shields.io/docker/cloud/build/eaudeweb/scratch?label=Docker&style=flat" /></a>    
-    <a href="https://github.com/edrys-org/edrys/blob/main/LICENSE" target="_blank"><img src="https://img.shields.io/github/license/edrys-org/edrys.svg" /></a>
-  </p>
-    <a href="https://edrys.substack.com/?showWelcome=true">📰 Join our newsletter for updates & community showcases!</a>
+Edrys is a modern, open-source online laboratory platform designed for interactive education. It enables instructors and students to collaborate in virtual lab environments with real-time code execution, module management, and station-based learning.
 
-</div>
+## 🌟 Features
+
+- **Interactive Modules**: Develop and deploy custom educational modules
+- **Role-Based Access**: Student, teacher, and admin roles with specific permissions
+- **Real-Time Collaboration**: Live feedback and interaction within lab stations
+- **Code Editor Integration**: Built-in code editor with syntax highlighting (Prism.js)
+- **Drag-and-Drop Interface**: Intuitive module and component management with Vuedraggable
+- **Progressive Web App (PWA)**: Works offline and installable on any device
+- **Multi-Platform Deployment**: Docker support with flexible deployment options
+- **Authentication System**: Secure user authentication and session management
+- **Data Management**: Persistent storage of lab sessions and user data
+
+## 📋 Tech Stack
+
+### Frontend
+- **Framework**: Nuxt.js 2 (Vue.js 2)
+- **UI Components**: Vuetify
+- **HTTP Client**: Axios
+- **Editor**: Vue Prism Editor
+- **Package Manager**: npm
+- **PWA Support**: @nuxtjs/pwa
+
+### Backend
+- **Runtime**: Deno (TypeScript)
+- **Framework**: Oak (Deno web framework)
+- **Language**: TypeScript
+- **Features**: Authentication, Data Management, CORS support
+
+### Deployment
+- **Containerization**: Docker (multi-stage build)
+- **Port**: 8000 (TCP)
+- **Server**: Deno runtime
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js 16+
+- Deno (latest)
+- Docker (optional, for containerized deployment)
+
+### Development Setup
+
+#### Install Dependencies
+```bash
+# Frontend dependencies
+cd client
+npm install
+
+# Backend uses Deno (no separate install needed)
+```
+
+#### Development Server
+```bash
+# Run development client (from client directory)
+npm run dev
+
+# Run Deno backend (from project root)
+deno run -A server/app.ts --address localhost:8000 --serve-path dist/static
+```
+
+#### Build & Run Production
+
+Using Make:
+```bash
+# Build frontend and backend
+make all
+
+# Run the application
+make run
+```
+
+Or manually:
+```bash
+# Build frontend
+cd client && npm run generate
+
+# Bundle Deno backend
+deno bundle --unstable server/app.ts dist/app.js
+
+# Run application
+deno run -A dist/app.js --address 0.0.0.0:8000 --serve-path dist/static
+```
+
+### Docker Deployment
+
+Build and run with Docker:
+```bash
+docker build -t edrys .
+docker run -p 8000:8000 edrys
+```
+
+Access the application at `http://localhost:8000`
+
+## 📁 Project Structure
+
+```
+edrys/
+├── client/              # Frontend (Nuxt.js)
+│   ├── components/      # Vue components (Module, Settings, Student, Teacher)
+│   ├── pages/           # Nuxt pages (index, class management)
+│   ├── layouts/         # Application layouts
+│   ├── store/           # Vuex state management
+│   ├── plugins/         # Vue plugins (axios, mixins)
+│   ├── assets/          # Fonts and SCSS styles
+│   └── static/          # Static files (service worker)
+├── server/              # Backend (Deno + TypeScript)
+│   ├── app.ts           # Main application entry
+│   ├── auth.ts          # Authentication logic
+│   ├── data.ts          # Data management
+│   ├── deps.ts          # Deno dependencies
+│   └── env.ts           # Environment configuration
+├── module/              # Module system
+│   ├── edrys.js         # Core module API
+│   └── vendor/          # Third-party libraries (Alpine.js, Water CSS)
+├── docs/                # Documentation
+│   ├── Deployment.md    # Deployment guides
+│   ├── Modules.md       # Module development guide
+│   └── Stations.md      # Station configuration
+├── Dockerfile           # Docker build configuration
+├── Makefile             # Build automation
+└── package.json         # Project metadata (in client/)
+```
+
+## 🏗️ Core Components
+
+### Frontend Components
+- **Module.vue**: Individual lab module display
+- **Modules.vue**: Module listing and management
+- **Student.vue**: Student-specific interface
+- **Teacher.vue**: Teacher dashboard and controls
+- **Settings.vue**: Application settings
+
+### Backend Services
+- **Authentication** (`auth.ts`, `auth_web.ts`): User login, session management
+- **Data Management** (`data.ts`, `data_web.ts`): Lab session persistence
+- **Core App** (`app.ts`): Oak server setup, routing, middleware
+
+## 🔧 Configuration
+
+### Environment Variables
+Configure via `server/env.ts`:
+- `frontend_address`: CORS frontend address
+- `log_level`: Logging level (DEBUG, INFO, etc.)
+- `address`: Server listen address
+- `serve_path`: Static files path
+- `secret`: Session secret for authentication
+
+### Build Scripts (Frontend)
+
+```json
+{
+  "dev": "nuxt",                    // Development server
+  "build": "nuxt build",            // Production build
+  "start": "nuxt start",            // Production server
+  "generate": "nuxt generate"       // Static site generation
+}
+```
+
+## 📚 Documentation
+
+For comprehensive guides, see the `/docs` folder:
+- [Deployment Guide](docs/Deployment.md) - Setup on Heroku, Deno Land, and other platforms
+- [Module Development](docs/Modules.md) - Creating custom lab modules
+- [Station Configuration](docs/Stations.md) - Working with learning stations
+
+## 🤝 Community & Support
+
+- **Questions & Discussions**: [Gitter Community](https://gitter.im/edrys-org/community)
+- **Bug Reports & Features**: [GitHub Issues](https://github.com/edrys-org/edrys/issues)
+- **Security Issues**: [security@edrys.org](mailto:edrys.org@pm.me)
+
+## 🔐 Security
+
+For security policies and vulnerability reporting, please see [SECURITY.md](SECURITY.md).
+
+## 📄 License
+
+This project is licensed under the MIT License - see [LICENSE](LICENSE) file for details.
+
+## 🎯 Getting Involved
+
+Edrys is an open-source project and welcomes contributions! Whether you're:
+- Reporting bugs
+- Suggesting features
+- Writing documentation
+- Creating modules
+- Contributing code
+
+Your contribution makes Edrys better for educators and learners worldwide.
 
 ---
 
-Edrys is an open-source app that helps you teach remotely.
-
-## ✨ Features
-
-- **Live Classrooms**: Click on a student to talk to them, or create rooms and drag students in & out
-- **Remote Labs**: Allow students to interact with your real lab equipment remotely & asynchronously
-- **Modular**: Build your class by combining Modules or make your own with an easy real-time API
-- **Easy to start**: Download and run to start, no databases or any other dependencies to set up
-- **Privacy-friendly**: Passwordless auth with minimal student PII stored
-- **Fast & Modern**: Based on Deno and Vue with a deliberately small codebase
-- **Free and Open Source**, forever: No paywalled features or lock-in
-
-## 📸 Screenshots
-
-- Classes dashboard: Select what class to enter or create as many as needed
-<div align="center">
-<img src="https://github.com/edrys-org/edrys/raw/main/docs/index/screen-classes.png" style="width: 90%"/>
-</div>
-
-- Teacher class dashboard: Teachers get an overview of all rooms and can move students around to chat
-<div align="center">
-<img src="https://github.com/edrys-org/edrys/raw/main/docs/index/screen-teacher.png" style="width: 90%"/>
-</div>
-
-- Student class view: Students see their current room and are able to interact with others in the room
-<div align="center">
-<img src="https://github.com/edrys-org/edrys/raw/main/docs/index/screen-student.png" style="width: 90%"/>
-</div>
-
-- Class settings: Teachers can manage memberships, modules, and more to customize their class
-<div align="center">
-<img src="https://github.com/edrys-org/edrys/raw/main/docs/index/screen-settings.png" style="width: 90%"/>
-</div>
-
-## 💡 Use cases
-
-- **Live online teaching**: One to one, one to many, and many to many live classrooms
-- **Remote Labs**: Allow students to access and control live equipment remotely (eg. remote Arduino fleet)
-- **Flipped classrooms and blended learning**: Create modules to deliver virtually any content asynchronously
-- **Group coursework**: Dynamic breakout rooms and easy jumping between rooms
-- **Automated Grading**: Use Stations to securely auto-grade student submissions into your LMS 
-
-With modular architecture anything is possible. A whiteboard, a discussion forum, polls, or even remote Arduino programming, are all easily encapsulated into shareable modules ([explore Edrys modules on GitHub](https://github.com/topics/edrys-module)).
-
-## 💻 Getting Started
-
-Start using Docker:
-
-```
-docker run -p 8000:8000 crosslab/edrys:latest
-```
-
-Alternatively, you can clone this repo and run using [Deno](https://deno.land/):
-
-```
-deno run -A dist/app.js --address localhost:8000 --serve-path dist/static
-```
-
-Next, 
-- 🎉 Visit `localhost:8000` and log in, the email verification code will be logged in the server console
-- 📖 Please [visit our documentation](docs) to continue setting up your server and adding Modules
-- 💬 For questions and discussions, please visit our [Gitter community](https://gitter.im/edrys-org/community) 
-- 📰 For updates and showcases, join our [newsletter](https://edrys.substack.com/?showWelcome=true)
-- 🐞 For bug reports and feature requests, visit the [issues tab](https://github.com/edrys-org/edrys/issues)
-
-## ❗Important
-
-This project is not under active development anymore.
-You can find a serverless reimplementation at:
-
-https://edrys-labs.github.io
-
-... which implements a peer-to-peer approach for connecting browsers, thus, no server-hosting or configurating is required.
-
-This lab-configurations are also compatible to the original edrys.
-Additionally the lab configurations can be shared and stored on github, see
-
-* an overview on existing laboratories here:
-
-  https://github.com/topics/edrys-lab
-
-* and these are existing modules:
-
-  https://github.com/topics/edrys-module?q=edrys-lite
-
-for more information about the lite-version, checkout the new organization:
-
-https://github.com/edrys-labs
-
-... or YouTube at:
-
-* https://www.youtube.com/watch?v=Uv79Y8EhBVw
-* https://www.youtube.com/watch?v=6ZjGHorc2ds&list=PL7LrRfaZulhfQIvV-O_jnbO3-KizW7zR3
-
-## 🏦 Support & Partnerships
-
-Edrys.org provides support and priority development as a service. 
-For partnerships, donations, support, or just to chat please contact [edrys.org@pm.me](mailto:edrys.org@pm.me).
-
-Sponsors, partners, and known adopters:
-
-<a href="https://tu-freiberg.de/impressum"><img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/de/Logo_TU_Bergakademie_Freiberg.svg/100px-Logo_TU_Bergakademie_Freiberg.svg.png" height="80px" alt="Edrys" /></a>
-&nbsp;&nbsp;&nbsp;&nbsp;
-<img src="https://github.com/edrys-org/edrys/raw/main/docs/index/partner-rex-logo.png" width="170px"></img>
-&nbsp;&nbsp;&nbsp;&nbsp;
-<a href="https://privasim.com" ><img src="https://github.com/edrys-org/edrys/raw/main/docs/index/partner-privasim-logo.png" width="130px"></img></a>
-&nbsp;&nbsp;&nbsp;&nbsp;
-
+**Made with ❤️ for educators and learners**
